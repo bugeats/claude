@@ -1,12 +1,21 @@
 # Launcher
 
-The default package (`claude-arcs`) is a `writeShellApplication` whose body is one line:
+The default package (`claude-arcs`) is a `writeShellApplication` that picks one of two launches from `git config arcs.style`:
 
 ```
-exec claude --plugin-dir <plugin> --settings <plugin>/settings.json "$@"
+exec claude --plugin-dir <seed> "$@"                                 # unset
+exec claude --plugin-dir <plugin> --settings <settings + style> "$@"  # manual | auto
 ```
 
-`<plugin>` is the built plugin derivation (`packages.plugin`), an immutable Nix store path. The launcher writes nothing to `~/.claude/` and tears nothing down on exit; concurrent sessions on one host share the store path safely. Its `runtimeInputs` pin the `claude` binary and supply the model's shell toolset (git, gh, jq, rg, coreutils, grep, the Rust toolchain).
+`<plugin>` and `<seed>` are built derivations (`packages.plugin`, `packages.seed`), immutable Nix store paths. The launcher writes nothing to `~/.claude/` and tears nothing down on exit; concurrent sessions on one host share the store paths safely. Its `runtimeInputs` pin the `claude` binary and supply the model's shell toolset (git, gh, jq, rg, coreutils, grep, the Rust toolchain).
+
+## Opting In
+
+`/arcs:init [manual|auto|off]` writes `arcs.style` to the repository's own git config, read at the next launch. Set the key globally, or for a directory tree with `includeIf`, to opt in more widely.
+
+Unset, the session carries the seed alone: the manifest and `/arcs:init`, which sets `disable-model-invocation` so not even its description reaches the model. A leftover `outputStyle: arcs:*` in a project's settings names a style the seed does not ship and is ignored.
+
+A value that names no file in `<plugin>/output-styles/` aborts the launch.
 
 ## Plugin Loading
 
@@ -16,9 +25,9 @@ Claude Code discovers plugin components from `<plugin>`:
 - `skills/<name>/SKILL.md` — auto-discovered slash commands. Skill bodies reference plugin files via `${CLAUDE_PLUGIN_ROOT}`, which Claude Code substitutes anywhere in skill content.
 - `hooks/hooks.json` — `PreToolUse`/`PostToolUse` registrations referencing `${CLAUDE_PLUGIN_ROOT}/hooks/*.sh`.
 - `.mcp.json` — `rust-analyzer` stdio server, generated at build from `flake.nix` with an absolute store path as `command`.
-- `output-styles/{manual,auto}.md` — generated at build from `prompts/`; selectable in `/config` as `arcs:manual` and `arcs:auto`. Nothing is injected into the system prompt unless one is selected. Headless selection: `--settings '{"outputStyle":"arcs:auto"}'`.
+- `output-styles/{manual,auto}.md` — generated at build from `prompts/`, keyed `arcs:manual` and `arcs:auto`.
 
-`settings.json` sits at the plugin root but is outside plugin discovery, so it reaches Claude Code via the `--settings` flag. Its `statusLine.command` is an absolute store path substituted at build (`@out@` in source).
+`settings.json` sits at the plugin root but is outside plugin discovery, so it reaches Claude Code via the `--settings` flag. The launcher merges `outputStyle` into it there. Its `statusLine.command` is an absolute store path substituted at build (`@out@` in source).
 
 ## Build-time Path Pinning
 

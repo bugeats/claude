@@ -4,7 +4,7 @@ All runtime packages are declared in `flake.nix` — no ambient PATH assumptions
 
 ## Launcher Inputs
 
-`claude`, `coreutils`, `gh`, `git`, `grep`, `jq`, `rg`, `rust-toolchain`. These form the model's shell toolset.
+`claude`, `coreutils`, `gh`, `git`, `grep`, `jq`, `rg`, `rust-toolchain`. These form the model's shell toolset; the launcher itself reads `arcs.style` with `git` and merges it into the settings with `jq`.
 
 The `gh-stack` extension is user-level state, not shipped by the flake; `/shipit` uses it for stack registration when present and degrades to plain `--base` targeting when absent.
 

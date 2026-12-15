@@ -166,9 +166,16 @@
             substituteInPlace $out/settings.json --subst-var out
             patchShebangs $out/statusline.py
           '';
+          # All a repository gets before it opts in, so nothing of Arcs reaches
+          # the model there.
+          seed = pkgs.runCommand "arcs-seed" { } ''
+            mkdir -p $out/skills
+            cp -r ${self}/.claude-plugin $out/
+            cp -r ${self}/skills/init $out/skills/
+          '';
         in
         {
-          inherit plugin;
+          inherit plugin seed;
 
           # The launcher pins the claude binary and supplies the model's shell
           # toolset. Plugin-internal tooling (hooks, tools, MCP, statusline) is
@@ -185,7 +192,22 @@
               pkgs.ripgrep
               rust-toolchain
             ];
-            text = ''exec claude --plugin-dir ${plugin} --settings ${plugin}/settings.json "$@"'';
+            text = ''
+              style=$(git config --get arcs.style || true)
+
+              if [[ -z "$style" ]]; then
+                exec claude --plugin-dir ${seed} "$@"
+              fi
+
+              if [[ ! -f "${plugin}/output-styles/$style.md" ]]; then
+                echo "claude-arcs: git config arcs.style names no shipped style: $style" >&2
+                exit 1
+              fi
+
+              settings=$(jq --arg style "arcs:$style" '.outputStyle = $style' ${plugin}/settings.json)
+
+              exec claude --plugin-dir ${plugin} --settings "$settings" "$@"
+            '';
           };
         }
       );

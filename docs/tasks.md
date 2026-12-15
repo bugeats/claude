@@ -9,11 +9,11 @@ Open tasks, one heading per plan. `(next: N)` is the plan's next free ID; a clos
 ## LOCL — personal focus in `CLAUDE.local.md` (next: 5)
 
 - **LOCL-3** A sibling git worktree does not see the main checkout's `CLAUDE.local.md` (Claude Code walks upward only), so a worktree session starts without focus.
-- **LOCL-4** `/checkpoint` Step 2 has only been followed by hand from the source tree. Run it as a skill under a rebuilt plugin, including the branch that adds the ignore rule.
+- **LOCL-4** `/checkpoint` Step 2 has run as a skill, but never down the branch that adds the ignore rule: every run found `CLAUDE.local.md` already ignored.
 
-## OPTN — opt-in via output styles (next: 6)
+## OPTN — opt-in per repository (next: 7)
 
-- **OPTN-5** Mid-session style switching: an `outputStyle` settings change does not rebuild the system prompt within a turn. Whether it applies on the next user turn or only after `/clear` is unknown; record the answer in [launcher.md](launcher.md) once observed.
+- **OPTN-6** The launcher gate is verified headless only (`-p` in a scratch repo). Unobserved in the TUI: `/arcs:init` autocomplete and its permission flow under the seed, and `claude-arcs --continue` resuming a conversation across the seed-to-plugin relaunch.
 
 ## SHIP — ship flow verification (next: 3)
 

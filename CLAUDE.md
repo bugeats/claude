@@ -1,10 +1,10 @@
 # Claude Arcs
 
-Nix flake that ships Claude Code workflow as a **plugin**, launched remotely with `nix run github:bugeats/claude --refresh`. The default package is a one-line launcher over the built plugin derivation (`packages.plugin`); the launcher writes nothing to `~/.claude/`. Mechanics and unmanaged state: [docs/launcher.md](docs/launcher.md). Runtime inputs: [docs/dependencies.md](docs/dependencies.md). Shell discipline: [docs/shell-style.md](docs/shell-style.md).
+Nix flake that ships Claude Code workflow as a **plugin**, launched remotely with `nix run github:bugeats/claude --refresh`. The default package is a launcher that attaches the built plugin derivation (`packages.plugin`) only where a repository has opted in; it writes nothing to `~/.claude/`. Mechanics and unmanaged state: [docs/launcher.md](docs/launcher.md). Runtime inputs: [docs/dependencies.md](docs/dependencies.md). Shell discipline: [docs/shell-style.md](docs/shell-style.md).
 
 This is a shared distribution used by teammates and a growing circle of users. Changes here affect everyone on next launch.
 
-**Everything the plugin says to the model is opt-in.** Guidance ships as two output styles selected in `/config`: `arcs:manual` carries the Compression Principle, the working contract, and context guidance; `arcs:auto` adds the arc workflow and its automatic triggers. With no style selected the session is vanilla Claude Code with the arcs skills available but never self-invoked. Claude Code keys plugin styles as `<plugin>:<name>`, so every self-invocation in `prompts/` and the skill bodies uses the `arcs:` prefix.
+**Arcs is opt-in per repository.** `/arcs:init` writes `git config arcs.style`; where it is unset the launcher runs stock Claude Code with that one skill. The key names an output style: `manual` carries the Compression Principle, the working contract, and context guidance; `auto` adds the arc workflow and its automatic triggers. Claude Code keys plugin styles as `<plugin>:<name>`, so every self-invocation in `prompts/` and the skill bodies uses the `arcs:` prefix.
 
 Task registry: [docs/tasks.md](docs/tasks.md).
 
@@ -13,10 +13,10 @@ This file is project instructions for *this repo only*. The shipped prose lives 
 ## Architecture
 
 ```
-flake.nix                    # packages.plugin builds the plugin dir; default = claude-arcs launcher
+flake.nix                    # packages.{plugin,seed} build the plugin dirs; default = claude-arcs launcher
 .claude-plugin/plugin.json   # plugin manifest
 hooks/hooks.json             # hook registrations (paths via ${CLAUDE_PLUGIN_ROOT})
-settings.json                # passed via --settings; statusLine path baked at build
+settings.json                # passed via --settings with the style merged in; statusLine path baked at build
 prompts/{containment,arcs}.md  # style bodies; spliced into output-styles/{manual,auto}.md at build
 skills/<name>/SKILL.md       # auto-discovered by the plugin loader
 style/<lang>.md              # language review criteria, read during /checkpoint Step 1
@@ -39,6 +39,8 @@ claude --plugin-dir result plugin details arcs
 `/nix` wraps build, run, and status for the project flake and carries the flake conventions.
 
 ## Design Decisions
+
+The opt-in gate lives in the launcher because a skill cannot unload its own plugin, hooks, or `--settings`. The marker is a git config key rather than a Claude Code setting: git already scopes it per repository, globally, or by directory tree (`includeIf`), worktrees share it, and the launcher reads it without re-implementing settings resolution. The style rides in `--settings`, which outranks a project's own `outputStyle`, so the key is the only place a style is chosen.
 
 Three arcs ship: `/checkpoint` (Minor), `/negentropy` (Major), `/shipit` (Greater). `/unwip` and `/fixme` are entry points into that loop, not arcs; each hands off to `/arcs:checkpoint` by name so it works under `arcs:manual`, where nothing triggers on its own. `/consolidate` loops negentropy, rebase, and squash until one commit sits over the mainline. `/shipit` invokes it as its tail rather than carrying a copy; standalone, it re-levels a branch after its stack PRs merge. `/negentropy` owns a runtime-entropy lens in-tree rather than delegating to `/simplify`, since fanning out three review agents per minor arc would discourage frequent checkpoints.
 
